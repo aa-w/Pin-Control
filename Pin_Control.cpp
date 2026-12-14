@@ -31,7 +31,7 @@ void Pin_Control::Toggle()
 
     digitalWrite(pin, State);
 
-    LastUpdate = millis();
+    LastUpdate = micros();
 }
 
 void Pin_Control::TurnOn()
@@ -41,7 +41,7 @@ void Pin_Control::TurnOn()
     Animation = false;
     BlinkCount = 0;
     AnimationDelay = 0;
-    LastUpdate = millis();
+    LastUpdate = micros();
 }
 
 void Pin_Control::TurnOff()
@@ -51,15 +51,15 @@ void Pin_Control::TurnOff()
     Animation = false;
     BlinkCount = 0;
     AnimationDelay = 0;
-    LastUpdate = millis();
+    LastUpdate = micros();
 }
 
 void Pin_Control::DelayedToggle(uint16_t DurationMs)
 {
     Animation = true;
     BlinkCount = 2;
-    AnimationDelay = DurationMs;
-    LastAnimation = millis();
+    AnimationDelay = (DurationMs * 1000);
+    LastAnimation = micros();
 }
 
 void Pin_Control::Blink(int16_t Count, bool Blocking)
@@ -92,7 +92,7 @@ void Pin_Control::Blink(int16_t Count, uint16_t Duty, bool Blocking)
         BlinkCount--;
     }
 
-    LastAnimation = millis();
+    LastAnimation = micros();
 
     if (Blocking)
     {
@@ -103,7 +103,7 @@ void Pin_Control::Blink(int16_t Count, uint16_t Duty, bool Blocking)
 void Pin_Control::DelayedBlink(uint16_t DurationMs, int16_t Count, uint16_t Duty, bool Blocking)
 {
     BlinkDuty = Duty;
-    AnimationDelay = DurationMs;
+    AnimationDelay = (DurationMs * 1000);
     if (Count < 0)
     {
         // Blink forever
@@ -122,7 +122,7 @@ void Pin_Control::DelayedBlink(uint16_t DurationMs, int16_t Count, uint16_t Duty
         BlinkCount--;
     }
 
-    LastAnimation = millis();
+    LastAnimation = micros();
 
     if (Blocking)
     {
@@ -146,8 +146,8 @@ void Pin_Control::BlockingUpdate()
 
 void Pin_Control::BlockingUpdate(uint16_t DurationMs)
 {
-    unsigned long Timer = millis() + DurationMs;
-    while ((Animation) && (millis() < Timer))
+    unsigned long Timer = micros() + (DurationMs * 1000);
+    while ((Animation) && (micros() < Timer))
     {
         ProcessAnimation();
         delay(1);
@@ -161,13 +161,13 @@ void Pin_Control::ProcessAnimation()
         return;
     }
     
-    if ((uint32_t)(millis() - LastAnimation) < (BlinkDuty + AnimationDelay))
+    if ((uint32_t)(micros() - LastAnimation) < (BlinkDuty + AnimationDelay))
     {
         return;
     }
 
     AnimationDelay = 0;
-    LastAnimation = millis();
+    LastAnimation = micros();
 
     Toggle();
 
