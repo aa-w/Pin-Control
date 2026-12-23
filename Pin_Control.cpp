@@ -3,8 +3,8 @@
 // Constructor
 Pin_Control::Pin_Control() : pin(0),
              State(false),
-             BlinkDuty(500),
-             BlinkCount(0),
+             PulseDuty(500),
+             PulseCount(0),
              Animation(false),
              LastAnimation(0),
              LastUpdate(0),
@@ -22,7 +22,7 @@ void Pin_Control::Setup(byte AssignedPin)
 
     Animation = false;
     AnimationDelay = 0;
-    BlinkCount = 0;
+    PulseCount = 0;
 }
 
 void Pin_Control::Toggle()
@@ -39,7 +39,7 @@ void Pin_Control::TurnOn()
     digitalWrite(pin, HIGH);
     State = true;
     Animation = false;
-    BlinkCount = 0;
+    PulseCount = 0;
     AnimationDelay = 0;
     LastUpdate = millis();
 }
@@ -49,7 +49,7 @@ void Pin_Control::TurnOff()
     digitalWrite(pin, LOW);
     State = false;
     Animation = false;
-    BlinkCount = 0;
+    PulseCount = 0;
     AnimationDelay = 0;
     LastUpdate = millis();
 }
@@ -57,39 +57,39 @@ void Pin_Control::TurnOff()
 void Pin_Control::DelayedToggle(uint16_t DurationMs)
 {
     Animation = true;
-    BlinkCount = 2;
+    PulseCount = 2;
     AnimationDelay = DurationMs;
     LastAnimation = millis();
 }
 
-void Pin_Control::Blink(int16_t Count, bool Blocking)
+void Pin_Control::Pulse(int16_t Count, bool Blocking)
 {
-    Blink(Count, BlinkDuty, Blocking);
+    Pulse(Count, PulseDuty, Blocking);
 }
 
-void Pin_Control::Blink(int16_t Count, uint16_t Duty, bool Blocking)
+void Pin_Control::Pulse(int16_t Count, uint16_t Duty, bool Blocking)
 {
-    BlinkDuty = Duty;
+    PulseDuty = Duty;
     AnimationDelay = 0;
 
     if (Count < 0)
     {
-        // Blink forever
-        BlinkCount = -1;
+        // Pulse forever
+        PulseCount = -1;
     }
     else
     {
         // ON + OFF transitions
-        BlinkCount = Count * 2;
+        PulseCount = Count * 2;
     }
 
     Animation = true;
 
     Toggle();
 
-    if (BlinkCount > 0)
+    if (PulseCount > 0)
     {
-        BlinkCount--;
+        PulseCount--;
     }
 
     LastAnimation = millis();
@@ -100,26 +100,26 @@ void Pin_Control::Blink(int16_t Count, uint16_t Duty, bool Blocking)
     }
 }
 
-void Pin_Control::DelayedBlink(uint16_t DurationMs, int16_t Count, uint16_t Duty, bool Blocking)
+void Pin_Control::DelayedPulse(uint16_t DurationMs, int16_t Count, uint16_t Duty, bool Blocking)
 {
-    BlinkDuty = Duty;
+    PulseDuty = Duty;
     AnimationDelay = DurationMs;
     if (Count < 0)
     {
-        // Blink forever
-        BlinkCount = -1;
+        // Pulse forever
+        PulseCount = -1;
     }
     else
     {
         // ON + OFF transitions
-        BlinkCount = (Count * 2) + 2;
+        PulseCount = (Count * 2) + 2;
     }
 
     Animation = true;
 
-    if (BlinkCount > 0)
+    if (PulseCount > 0)
     {
-        BlinkCount--;
+        PulseCount--;
     }
 
     LastAnimation = millis();
@@ -161,7 +161,7 @@ void Pin_Control::ProcessAnimation()
         return;
     }
     
-    if ((uint32_t)(millis() - LastAnimation) < (BlinkDuty + AnimationDelay))
+    if ((uint32_t)(millis() - LastAnimation) < (PulseDuty + AnimationDelay))
     {
         return;
     }
@@ -171,15 +171,30 @@ void Pin_Control::ProcessAnimation()
 
     Toggle();
 
-    // Finite blink sequence
-    if (BlinkCount > 0)
+    // Finite Pulse sequence
+    if (PulseCount > 0)
     {
-        BlinkCount--;
+        PulseCount--;
 
-        if (BlinkCount == 0)
+        if (PulseCount == 0)
         {
             Toggle();
             Animation = false;
         }
     }
+}
+
+bool Pin_Control::NextState()
+{
+    if (!Animation)
+    {
+        return State;
+    }
+    
+    if ((uint32_t)(millis() - LastAnimation) < (PulseDuty + AnimationDelay))
+    {
+        return State;
+    }
+
+    return !State;
 }
