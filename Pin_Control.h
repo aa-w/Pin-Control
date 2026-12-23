@@ -48,7 +48,7 @@ public:
     bool State;
     uint32_t LastUpdate;
     void Setup(byte AssignedPin); //Set up the class and assign a pin
-    void Pulse(int16_t Count, bool Blocking); //Pulse animation will update when Update is calPin unless set to block
+    void Pulse(int16_t Count, bool Blocking); //Pulse animation will update when Update is called unless set to block
     void Pulse(int16_t Count, uint16_t Duty, bool Blocking);
     void DelayedPulse(uint16_t DurationMs, int16_t Count, uint16_t Duty, bool Blocking);
     void Toggle(); //Flip Pin state
@@ -58,6 +58,7 @@ public:
     void BlockingUpdate(uint16_t DurationMs); //Blocking animation update with a time limit
     void TurnOn(); //Turn Pin on
     void TurnOff(); //Turn Pin off
+    bool NextState(); //Returns the next state when Update is called
 };
 
 #endif // Pin
