@@ -38,8 +38,8 @@ class Pin_Control
 private:
     byte pin;
     uint16_t AnimationDelay;
-    uint16_t PulseDuty;
-    int32_t PulseCount;      // -1 = forever
+    uint16_t PulseCycle;
+    int32_t PulseCount; // -1 = forever
     bool Animation;
     uint32_t LastAnimation;
     void ProcessAnimation();
@@ -58,6 +58,7 @@ public:
     void BlockingUpdate(uint16_t DurationMs); //Blocking animation update with a time limit
     void TurnOn(); //Turn Pin on
     void TurnOff(); //Turn Pin off
+    bool IsAnimating(); //True if a animation is running on a pin
     bool NextState(); //Returns the next state when Update is called
 };
 

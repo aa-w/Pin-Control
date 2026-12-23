@@ -3,7 +3,7 @@
 // Constructor
 Pin_Control::Pin_Control() : pin(0),
                              State(false),
-                             PulseDuty(500),
+                             PulseCycle(500),
                              PulseCount(0),
                              Animation(false),
                              LastAnimation(0),
@@ -64,12 +64,12 @@ void Pin_Control::DelayedToggle(uint16_t DurationMs)
 
 void Pin_Control::Pulse(int32_t Count, bool Blocking)
 {
-    Pulse(Count, PulseDuty, Blocking);
+    Pulse(Count, PulseCycle, Blocking);
 }
 
 void Pin_Control::Pulse(int32_t Count, uint16_t Duty, bool Blocking)
 {
-    PulseDuty = Duty;
+    PulseCycle = Duty;
     AnimationDelay = 0;
 
     if (Count == 0)
@@ -114,7 +114,7 @@ void Pin_Control::DelayedPulse(uint16_t DurationMs, int32_t Count, uint16_t Duty
         return;
     }
 
-    PulseDuty = Duty;
+    PulseCycle = Duty;
     AnimationDelay = DurationMs;
 
     if (Count == 0)
@@ -149,9 +149,11 @@ void Pin_Control::Update()
     ProcessAnimation();
 }
 
-void Pin_Control::BlockingUpdate()
+void Pin_Control::BlockingUpdate(uint16_t DurationMs)
 {
-    while (Animation)
+    uint32_t StartTime = millis();
+
+    while (Animation && ((uint32_t)(millis() - StartTime) < DurationMs))
     {
         ProcessAnimation();
         delay(1);
@@ -176,7 +178,7 @@ void Pin_Control::ProcessAnimation()
     }
 
     // Default to the normal pulse interval
-    uint16_t Interval = PulseDuty;
+    uint16_t Interval = PulseCycle;
 
     // Override with the initial delay if configured
     if (AnimationDelay > 0)
@@ -191,7 +193,7 @@ void Pin_Control::ProcessAnimation()
 
     // Initial delay has now been consumed
     AnimationDelay = 0;
-    LastAnimation = millis();
+    LastAnimation += Interval;
 
     Toggle();
 
@@ -214,7 +216,7 @@ bool Pin_Control::NextState()
         return State;
     }
 
-    uint16_t Interval = PulseDuty;
+    uint16_t Interval = PulseCycle;
 
     if (AnimationDelay > 0)
     {
