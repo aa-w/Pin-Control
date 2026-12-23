@@ -2,13 +2,13 @@
 
 // Constructor
 Pin_Control::Pin_Control() : pin(0),
-             State(false),
-             PulseDuty(500),
-             PulseCount(0),
-             Animation(false),
-             LastAnimation(0),
-             LastUpdate(0),
-             AnimationDelay(0)
+                             State(false),
+                             PulseDuty(500),
+                             PulseCount(0),
+                             Animation(false),
+                             LastAnimation(0),
+                             LastUpdate(0),
+                             AnimationDelay(0)
 {
 }
 
@@ -62,15 +62,20 @@ void Pin_Control::DelayedToggle(uint16_t DurationMs)
     LastAnimation = millis();
 }
 
-void Pin_Control::Pulse(int16_t Count, bool Blocking)
+void Pin_Control::Pulse(int32_t Count, bool Blocking)
 {
     Pulse(Count, PulseDuty, Blocking);
 }
 
-void Pin_Control::Pulse(int16_t Count, uint16_t Duty, bool Blocking)
+void Pin_Control::Pulse(int32_t Count, uint16_t Duty, bool Blocking)
 {
     PulseDuty = Duty;
     AnimationDelay = 0;
+
+    if (Count == 0)
+    {
+        return;
+    }
 
     if (Count < 0)
     {
@@ -100,10 +105,23 @@ void Pin_Control::Pulse(int16_t Count, uint16_t Duty, bool Blocking)
     }
 }
 
-void Pin_Control::DelayedPulse(uint16_t DurationMs, int16_t Count, uint16_t Duty, bool Blocking)
+void Pin_Control::DelayedPulse(uint16_t DurationMs, int32_t Count, uint16_t Duty, bool Blocking)
 {
+    // No delay required, use normal Pulse
+    if (DurationMs == 0)
+    {
+        Pulse(Count, Duty, Blocking);
+        return;
+    }
+
     PulseDuty = Duty;
     AnimationDelay = DurationMs;
+
+    if (Count == 0)
+    {
+        return;
+    }
+
     if (Count < 0)
     {
         // Pulse forever
@@ -112,16 +130,12 @@ void Pin_Control::DelayedPulse(uint16_t DurationMs, int16_t Count, uint16_t Duty
     else
     {
         // ON + OFF transitions
-        PulseCount = (Count * 2) + 2;
+        PulseCount = Count * 2;
     }
 
     Animation = true;
 
-    if (PulseCount > 0)
-    {
-        PulseCount--;
-    }
-
+    // Do not toggle or decrement PulseCount yet
     LastAnimation = millis();
 
     if (Blocking)
@@ -160,25 +174,34 @@ void Pin_Control::ProcessAnimation()
     {
         return;
     }
-    
-    if ((uint32_t)(millis() - LastAnimation) < (PulseDuty + AnimationDelay))
+
+    // Default to the normal pulse interval
+    uint16_t Interval = PulseDuty;
+
+    // Override with the initial delay if configured
+    if (AnimationDelay > 0)
+    {
+        Interval = AnimationDelay;
+    }
+
+    if ((uint32_t)(millis() - LastAnimation) < Interval)
     {
         return;
     }
 
+    // Initial delay has now been consumed
     AnimationDelay = 0;
     LastAnimation = millis();
 
     Toggle();
 
-    // Finite Pulse sequence
+    // Finite pulse sequence
     if (PulseCount > 0)
     {
         PulseCount--;
 
         if (PulseCount == 0)
         {
-            Toggle();
             Animation = false;
         }
     }
@@ -190,8 +213,15 @@ bool Pin_Control::NextState()
     {
         return State;
     }
-    
-    if ((uint32_t)(millis() - LastAnimation) < (PulseDuty + AnimationDelay))
+
+    uint16_t Interval = PulseDuty;
+
+    if (AnimationDelay > 0)
+    {
+        Interval = AnimationDelay;
+    }
+
+    if ((uint32_t)(millis() - LastAnimation) < Interval)
     {
         return State;
     }

@@ -39,7 +39,7 @@ private:
     byte pin;
     uint16_t AnimationDelay;
     uint16_t PulseDuty;
-    int16_t PulseCount;      // -1 = forever
+    int32_t PulseCount;      // -1 = forever
     bool Animation;
     uint32_t LastAnimation;
     void ProcessAnimation();
@@ -48,9 +48,9 @@ public:
     bool State;
     uint32_t LastUpdate;
     void Setup(byte AssignedPin); //Set up the class and assign a pin
-    void Pulse(int16_t Count, bool Blocking); //Pulse animation will update when Update is called unless set to block
-    void Pulse(int16_t Count, uint16_t Duty, bool Blocking);
-    void DelayedPulse(uint16_t DurationMs, int16_t Count, uint16_t Duty, bool Blocking);
+    void Pulse(int32_t Count, bool Blocking); //Pulse animation will update when Update is called unless set to block
+    void Pulse(int32_t Count, uint16_t Duty, bool Blocking);
+    void DelayedPulse(uint16_t DurationMs, int32_t Count, uint16_t Duty, bool Blocking);
     void Toggle(); //Flip Pin state
     void DelayedToggle(uint16_t DurationMs);
     void Update(); //Non-blocking animation update
